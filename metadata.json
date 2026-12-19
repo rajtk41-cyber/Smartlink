@@ -1,0 +1,6 @@
+{
+  "name": "SmartLink Pro",
+  "description": "AI browser QA automation, multi-tab responsive device testing, network diagnostics, and monetization campaign manager for Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

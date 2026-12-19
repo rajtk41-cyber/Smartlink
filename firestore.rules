@@ -1,0 +1,302 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUrl(url) {
+      return url is string && url.size() >= 1 && url.size() <= 2048;
+    }
+
+    // Validation blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             isValidOptionalString(data, 'email', 254) &&
+             data.themeMode in ['AUTO', 'LIGHT', 'DARK'] &&
+             data.defaultTabs is int && data.defaultTabs >= 1 && data.defaultTabs <= 10 &&
+             data.refreshIntervalSec is int && data.refreshIntervalSec >= 5 && data.refreshIntervalSec <= 300 &&
+             data.scrollIntervalSec is int && data.scrollIntervalSec >= 3 && data.scrollIntervalSec <= 120 &&
+             data.lowMemoryThresholdMb is int && data.lowMemoryThresholdMb >= 64 && data.lowMemoryThresholdMb <= 2048 &&
+             data.keepAlive is bool &&
+             data.autoResume is bool &&
+             data.selectedDeviceId is string && data.selectedDeviceId.size() >= 1 && data.selectedDeviceId.size() <= 64 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Validation blueprint: Workflow
+    function isValidWorkflow(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.mode in ['SCROLL_REFRESH', 'DEEP_READER', 'TAB_SWITCH', 'SMART_BROWSE', 'WORKFLOW', 'COMPATIBILITY'] &&
+             data.targetUrls is list && data.targetUrls.size() <= 10 &&
+             (data.targetUrls.size() == 0 || (data.targetUrls[0] is string && data.targetUrls[0].size() <= 2048)) &&
+             data.steps is list && data.steps.size() <= 20 &&
+             (data.steps.size() == 0 || (data.steps[0] is string && data.steps[0].size() <= 300)) &&
+             data.tabCount is int && data.tabCount >= 1 && data.tabCount <= 10 &&
+             data.refreshIntervalSec is int && data.refreshIntervalSec >= 5 && data.refreshIntervalSec <= 300 &&
+             data.scrollIntervalSec is int && data.scrollIntervalSec >= 3 && data.scrollIntervalSec <= 120 &&
+             data.sessionDurationSec is int && data.sessionDurationSec >= 15 && data.sessionDurationSec <= 3600 &&
+             data.scheduleLabel is string && data.scheduleLabel.size() <= 100 &&
+             data.status in ['IDLE', 'RUNNING', 'PAUSED', 'STOPPED', 'SCHEDULED', 'COMPLETED', 'ERROR'] &&
+             data.humanTiming is bool &&
+             data.lowMemoryPause is bool &&
+             data.deviceProfileId is string && data.deviceProfileId.size() >= 1 && data.deviceProfileId.size() <= 64 &&
+             data.runsCount is int && data.runsCount >= 0 &&
+             data.scrollsCount is int && data.scrollsCount >= 0 &&
+             data.refreshesCount is int && data.refreshesCount >= 0 &&
+             data.errorCount is int && data.errorCount >= 0 &&
+             isValidOptionalString(data, 'lastError', 500) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Validation blueprint: MonetizationCampaign
+    function isValidCampaign(data, userId) {
+      return data.userId == userId &&
+             data.provider in ['ADSTERRA', 'MONETAG', 'PROPELLERADS', 'HILLTOPADS', 'CUSTOM_SMARTLINK', 'OTHER'] &&
+             data.campaignName is string && data.campaignName.size() >= 1 && data.campaignName.size() <= 120 &&
+             isValidUrl(data.baseUrl) &&
+             isValidUrl(data.trackingUrl) &&
+             data.utmSource is string && data.utmSource.size() <= 80 &&
+             data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 &&
+             data.status in ['ACTIVE', 'PAUSED', 'ARCHIVED'] &&
+             data.verifiedVisitors is int && data.verifiedVisitors >= 0 &&
+             data.validClicks is int && data.validClicks >= 0 &&
+             (data.verifiedEarningsUsd is int || data.verifiedEarningsUsd is float) && data.verifiedEarningsUsd >= 0 &&
+             isValidOptionalString(data, 'notes', 500) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Validation blueprint: VpnProfile
+    function isValidVpnProfile(data, userId) {
+      return data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.engine in ['OPENVPN', 'WIREGUARD', 'WARP', 'AUTO'] &&
+             data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 &&
+             data.countryName is string && data.countryName.size() >= 2 && data.countryName.size() <= 60 &&
+             data.endpoint is string && data.endpoint.size() >= 3 && data.endpoint.size() <= 253 &&
+             data.port is int && data.port >= 1 && data.port <= 65535 &&
+             data.autoConnect is bool &&
+             data.autoFailover is bool &&
+             data.maxLatencyMs is int && data.maxLatencyMs >= 100 && data.maxLatencyMs <= 15000 &&
+             data.lastLatencyMs is int && data.lastLatencyMs >= 0 && data.lastLatencyMs <= 60000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Validation blueprint: ActivityLog
+    function isValidActivityLog(data, userId) {
+      return data.userId == userId &&
+             data.category in ['INFO', 'POPUP', 'ERROR', 'METADATA', 'WORKFLOW', 'NETWORK', 'SCROLL', 'REFRESH'] &&
+             data.tabLabel is string && data.tabLabel.size() <= 40 &&
+             data.url is string && data.url.size() <= 2048 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             isValidOptionalString(data, 'pageTitle', 300) &&
+             data.httpStatus is int && data.httpStatus >= 0 && data.httpStatus <= 599 &&
+             data.loadTimeMs is int && data.loadTimeMs >= 0 && data.loadTimeMs <= 600000 &&
+             data.popupDetected is bool &&
+             data.brokenPage is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // /users/{userId} - Owner-only profile & settings (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'themeMode', 'defaultTabs',
+                         'refreshIntervalSec', 'scrollIntervalSec', 'lowMemoryThresholdMb',
+                         'keepAlive', 'autoResume', 'selectedDeviceId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'themeMode', 'defaultTabs',
+                         'refreshIntervalSec', 'scrollIntervalSec', 'lowMemoryThresholdMb',
+                         'keepAlive', 'autoResume', 'selectedDeviceId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'themeMode', 'defaultTabs',
+                         'refreshIntervalSec', 'scrollIntervalSec', 'lowMemoryThresholdMb',
+                         'keepAlive', 'autoResume', 'selectedDeviceId', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // /users/{userId}/workflows/{workflowId}
+      match /workflows/{workflowId} {
+        allow get: if isOwner(userId) && isValidId(workflowId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(workflowId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'mode', 'targetUrls', 'steps',
+                           'tabCount', 'refreshIntervalSec', 'scrollIntervalSec',
+                           'sessionDurationSec', 'scheduleLabel', 'status',
+                           'humanTiming', 'lowMemoryPause', 'deviceProfileId',
+                           'runsCount', 'scrollsCount', 'refreshesCount', 'errorCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'mode', 'targetUrls', 'steps',
+                           'tabCount', 'refreshIntervalSec', 'scrollIntervalSec',
+                           'sessionDurationSec', 'scheduleLabel', 'status',
+                           'humanTiming', 'lowMemoryPause', 'deviceProfileId',
+                           'runsCount', 'scrollsCount', 'refreshesCount', 'errorCount',
+                           'lastError', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidWorkflow(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(workflowId) &&
+                         isValidWorkflow(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'mode', 'targetUrls', 'steps',
+                           'tabCount', 'refreshIntervalSec', 'scrollIntervalSec',
+                           'sessionDurationSec', 'scheduleLabel', 'status',
+                           'humanTiming', 'lowMemoryPause', 'deviceProfileId',
+                           'runsCount', 'scrollsCount', 'refreshesCount', 'errorCount',
+                           'lastError', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(workflowId);
+      }
+
+      // /users/{userId}/campaigns/{campaignId}
+      match /campaigns/{campaignId} {
+        allow get: if isOwner(userId) && isValidId(campaignId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(campaignId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'provider', 'campaignName', 'baseUrl', 'trackingUrl',
+                           'utmSource', 'countryCode', 'status',
+                           'verifiedVisitors', 'validClicks', 'verifiedEarningsUsd',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'provider', 'campaignName', 'baseUrl', 'trackingUrl',
+                           'utmSource', 'countryCode', 'status',
+                           'verifiedVisitors', 'validClicks', 'verifiedEarningsUsd',
+                           'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCampaign(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(campaignId) &&
+                         isValidCampaign(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'provider', 'campaignName', 'baseUrl', 'trackingUrl',
+                           'utmSource', 'countryCode', 'status',
+                           'verifiedVisitors', 'validClicks', 'verifiedEarningsUsd',
+                           'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(campaignId);
+      }
+
+      // /users/{userId}/vpnProfiles/{profileId}
+      match /vpnProfiles/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'label', 'engine', 'countryCode', 'countryName',
+                           'endpoint', 'port', 'autoConnect', 'autoFailover',
+                           'maxLatencyMs', 'lastLatencyMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'label', 'engine', 'countryCode', 'countryName',
+                           'endpoint', 'port', 'autoConnect', 'autoFailover',
+                           'maxLatencyMs', 'lastLatencyMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidVpnProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidVpnProfile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'label', 'engine', 'countryCode', 'countryName',
+                           'endpoint', 'port', 'autoConnect', 'autoFailover',
+                           'maxLatencyMs', 'lastLatencyMs', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      // /users/{userId}/activityLogs/{logId}
+      match /activityLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'category', 'tabLabel', 'url', 'message',
+                           'httpStatus', 'loadTimeMs', 'popupDetected', 'brokenPage', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'category', 'tabLabel', 'url', 'message',
+                           'pageTitle', 'httpStatus', 'loadTimeMs', 'popupDetected', 'brokenPage', 'createdAt'
+                         ]) &&
+                         isValidActivityLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

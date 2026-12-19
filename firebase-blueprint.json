@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and persistent SmartLink Pro preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this profile." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address (PII, owner-only)." },
+        "themeMode": { "type": "string", "enum": ["AUTO", "LIGHT", "DARK"] },
+        "defaultTabs": { "type": "integer", "description": "Default number of QA browser tabs (1-10)." },
+        "refreshIntervalSec": { "type": "integer", "description": "Default refresh interval in seconds (5-300)." },
+        "scrollIntervalSec": { "type": "integer", "description": "Default scroll interval in seconds (3-120)." },
+        "lowMemoryThresholdMb": { "type": "integer", "description": "Pause automation threshold in MB." },
+        "keepAlive": { "type": "boolean", "description": "Keep screen/session alert toggle preference." },
+        "autoResume": { "type": "boolean", "description": "Auto-resume paused QA workflows preference." },
+        "selectedDeviceId": { "type": "string", "description": "Selected responsive preview profile ID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "themeMode", "defaultTabs", "refreshIntervalSec", "scrollIntervalSec", "lowMemoryThresholdMb", "keepAlive", "autoResume", "selectedDeviceId", "createdAt", "updatedAt"]
+    },
+    "Workflow": {
+      "title": "Workflow",
+      "description": "Custom QA browser automation workflow and execution counters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mode": { "type": "string", "enum": ["SCROLL_REFRESH", "DEEP_READER", "TAB_SWITCH", "SMART_BROWSE", "WORKFLOW", "COMPATIBILITY"] },
+        "targetUrls": { "type": "array", "description": "Up to 10 QA target URLs." },
+        "steps": { "type": "array", "description": "Up to 20 ordered workflow step strings." },
+        "tabCount": { "type": "integer" },
+        "refreshIntervalSec": { "type": "integer" },
+        "scrollIntervalSec": { "type": "integer" },
+        "sessionDurationSec": { "type": "integer" },
+        "scheduleLabel": { "type": "string" },
+        "status": { "type": "string", "enum": ["IDLE", "RUNNING", "PAUSED", "STOPPED", "SCHEDULED", "COMPLETED", "ERROR"] },
+        "humanTiming": { "type": "boolean" },
+        "lowMemoryPause": { "type": "boolean" },
+        "deviceProfileId": { "type": "string" },
+        "runsCount": { "type": "integer" },
+        "scrollsCount": { "type": "integer" },
+        "refreshesCount": { "type": "integer" },
+        "errorCount": { "type": "integer" },
+        "lastError": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mode", "targetUrls", "steps", "tabCount", "refreshIntervalSec", "scrollIntervalSec", "sessionDurationSec", "scheduleLabel", "status", "humanTiming", "lowMemoryPause", "deviceProfileId", "runsCount", "scrollsCount", "refreshesCount", "errorCount", "createdAt", "updatedAt"]
+    },
+    "MonetizationCampaign": {
+      "title": "MonetizationCampaign",
+      "description": "Saved monetization provider, Smartlink URL, tracking URL, and verified reporting metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "provider": { "type": "string", "enum": ["ADSTERRA", "MONETAG", "PROPELLERADS", "HILLTOPADS", "CUSTOM_SMARTLINK", "OTHER"] },
+        "campaignName": { "type": "string" },
+        "baseUrl": { "type": "string" },
+        "trackingUrl": { "type": "string" },
+        "utmSource": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "ARCHIVED"] },
+        "verifiedVisitors": { "type": "integer" },
+        "validClicks": { "type": "integer" },
+        "verifiedEarningsUsd": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "provider", "campaignName", "baseUrl", "trackingUrl", "utmSource", "countryCode", "status", "verifiedVisitors", "validClicks", "verifiedEarningsUsd", "createdAt", "updatedAt"]
+    },
+    "VpnProfile": {
+      "title": "VpnProfile",
+      "description": "Saved VPN tunnel configuration profile (OpenVPN, WireGuard, WARP) for secure QA network diagnostics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "engine": { "type": "string", "enum": ["OPENVPN", "WIREGUARD", "WARP", "AUTO"] },
+        "countryCode": { "type": "string" },
+        "countryName": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "port": { "type": "integer" },
+        "autoConnect": { "type": "boolean" },
+        "autoFailover": { "type": "boolean" },
+        "maxLatencyMs": { "type": "integer" },
+        "lastLatencyMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "engine", "countryCode", "countryName", "endpoint", "port", "autoConnect", "autoFailover", "maxLatencyMs", "lastLatencyMs", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Popup detection, broken page check, metadata extraction, and workflow event logs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["INFO", "POPUP", "ERROR", "METADATA", "WORKFLOW", "NETWORK", "SCROLL", "REFRESH"] },
+        "tabLabel": { "type": "string" },
+        "url": { "type": "string" },
+        "message": { "type": "string" },
+        "pageTitle": { "type": "string" },
+        "httpStatus": { "type": "integer" },
+        "loadTimeMs": { "type": "integer" },
+        "popupDetected": { "type": "boolean" },
+        "brokenPage": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "tabLabel", "url", "message", "httpStatus", "loadTimeMs", "popupDetected", "brokenPage", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Owner-only user profile and persistent SmartLink Pro preferences."
+    },
+    "/users/{userId}/workflows/{workflowId}": {
+      "schema": { "$ref": "Workflow" },
+      "description": "Owner-only custom QA automation workflows and execution counters."
+    },
+    "/users/{userId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "MonetizationCampaign" },
+      "description": "Owner-only monetization providers, Smartlinks, and verified campaign metrics."
+    },
+    "/users/{userId}/vpnProfiles/{profileId}": {
+      "schema": { "$ref": "VpnProfile" },
+      "description": "Owner-only saved OpenVPN, WireGuard, and WARP network test profiles."
+    },
+    "/users/{userId}/activityLogs/{logId}": {
+      "schema": { "$ref": "ActivityLog" },
+      "description": "Owner-only QA browser testing activity logs, popup detections, and error records."
+    }
+  }
+}
